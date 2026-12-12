@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Prism Score · Rafay Qureshi</title>
+    <meta
+      name="description"
+      content="Turn a picture into a melody. Paint bright strokes over the scene to rewrite the notes, then save your own WAV."
+    />
+    <link rel="stylesheet" href="desk.css" />
+  </head>
+  <body style="--hi: #ffb189">
+    <header>
+      <a class="brand" href="./"><i></i>Prism Score</a>
+      <nav>
+        <a class="repo" href="https://github.com/rafayyqureshi/prism-score"
+          >GitHub ↗︎</a
+        ><a href="lab.html">Color studio ↗︎</a>
+      </nav>
+    </header>
+    <main>
+      <div class="top">
+        <div>
+          <div class="k">N° 01 &nbsp; / &nbsp; Photo sonification</div>
+          <h1>Play a photograph.</h1>
+        </div>
+        <p>
+          Turn a picture into a melody. Paint bright strokes over the scene to
+          rewrite the notes, then save your own WAV.
+        </p>
+      </div>
+      <div class="desk">
+        <section class="scene">
+          <div class="meta">
+            <span id="title"></span
+            ><output aria-live="polite" id="status"></output>
+          </div>
+          <div class="display">
+            <canvas
+              id="stage"
+              width="960"
+              height="500"
+              aria-label="Photo sonification visualization"
+            ></canvas>
+            <div id="extra"></div>
+          </div>
+          <div class="tools" id="tools"></div>
+        </section>
+        <aside class="ctrl" id="ctrl"></aside>
+      </div>
+      <details>
+        <summary>How it works &amp; limitations</summary>
+        <p>
+          Each of 48 slices picks out bright edges in 18 pitch bands. Color
+          shifts the harmonic mix. The editable layer overrides the automatic
+          notes. This is a deterministic instrument, not a trained music
+          generator.
+        </p>
+        <br /><a
+          href="https://github.com/rafayyqureshi/prism-score/blob/main/GUIDE.md"
+          style="color: #ffb189"
+          >Read the color studio guide ↗︎</a
+        >
+      </details>
+    </main>
+    <footer>
+      <a href="https://github.com/rafayyqureshi">Rafay Qureshi ↗︎</a
+      ><span>Local processing · No API key</span
+      ><a href="https://github.com/rafayyqureshi/prism-score">Source code ↗︎</a>
+    </footer>
+    <script src="engine.js"></script>
+    <script src="sample.js"></script>
+    <script src="core.js"></script>
+    <script src="desk.js"></script>
+    <script src="tool.js"></script>
+  </body>
+</html>

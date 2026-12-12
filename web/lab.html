@@ -1,0 +1,346 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#111113" />
+    <title>Lenshift · Color quantization studio</title>
+    <meta
+      name="description"
+      content="Reduce photos to a color palette with local k-means clustering. Compare results, inspect color regions and export an image or palette."
+    />
+    <link rel="icon" href="./mark.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="./studio.css" />
+    <script defer src="./icons.js"></script>
+    <script defer src="./engine.js"></script>
+    <script defer src="./sample.js"></script>
+    <script defer src="./studio.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="wrap nav">
+        <div class="brand">
+          <img alt="" width="35" height="35" src="./mark.svg" />Lenshift
+        </div>
+        <span class="tagline">Color quantization studio</span>
+        <div class="spacer"></div>
+        <button
+          class="ghost round"
+          id="about"
+          title="How it works"
+          aria-label="How it works"
+          data-icon="circle-help"
+        ></button>
+        <input
+          id="file"
+          hidden
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+        />
+        <button id="open">
+          <i data-icon="upload"></i>Open<span class="wide">&nbsp;image</span>
+        </button>
+        <button class="primary" id="export" disabled>
+          <i data-icon="download"></i>Export
+        </button>
+      </div>
+    </header>
+    <main class="wrap">
+      <section class="workspace" id="workspace" aria-label="Image workspace">
+        <div class="toolbar">
+          <div class="fileinfo">
+            <i data-icon="picture"></i>
+            <div class="filetext">
+              <h1 id="name">Alpine dusk</h1>
+              <span id="dimensions">1440 × 900 px</span>
+            </div>
+          </div>
+          <div class="spacer"></div>
+          <div
+            class="segment"
+            id="views"
+            role="group"
+            aria-label="Preview mode"
+          >
+            <button data-mode="original" aria-pressed="false">Original</button>
+            <button data-mode="split" aria-pressed="true">
+              <i data-icon="compare"></i>Split
+            </button>
+            <button data-mode="result" aria-pressed="false">Result</button>
+          </div>
+          <button
+            id="expand"
+            class="round ghost"
+            data-icon="maximize"
+            aria-label="Expand preview"
+            title="Expand preview"
+          ></button>
+        </div>
+        <div class="stage" id="stage">
+          <div id="picture" data-mode="split">
+            <canvas id="source" role="img" aria-label="Original image"></canvas>
+            <canvas
+              id="render"
+              role="img"
+              aria-label="Quantized image"
+            ></canvas>
+            <div class="label original">Original</div>
+            <div class="label result" id="resultLabel">Result</div>
+            <div class="divider" aria-hidden="true">
+              <div class="handle" data-icon="drag"></div>
+            </div>
+            <input
+              id="split"
+              type="range"
+              min="0"
+              max="100"
+              value="48"
+              aria-label="Original image percentage"
+            />
+          </div>
+          <div id="pending" role="status" hidden>
+            <span class="spinner"></span>Analyzing colors
+          </div>
+          <button id="clearMask" hidden>
+            <i data-icon="x"></i>Exit isolation
+          </button>
+        </div>
+        <div id="drop" hidden>Drop a JPEG, PNG or WebP image here</div>
+      </section>
+      <section id="paletteSection" aria-labelledby="paletteTitle">
+        <div class="heading">
+          <h2 id="paletteTitle">Dominant colors</h2>
+          <div class="spacer"></div>
+          <span class="hint" id="selectHint">Select a swatch to isolate</span>
+          <button id="copy" class="small ghost" disabled>
+            <i data-icon="copy"></i><span>Copy HEX</span>
+          </button>
+        </div>
+        <div id="palette" aria-label="Colors sorted by share of image"></div>
+      </section>
+      <aside>
+        <section class="panel controls">
+          <div class="heading">
+            <i data-icon="sliders-horizontal"></i>
+            <h2>Adjustments</h2>
+            <div class="spacer"></div>
+            <button
+              id="reset"
+              class="ghost small"
+              title="Reset adjustments and preview"
+            >
+              <i data-icon="rotate-ccw"></i>Reset
+            </button>
+          </div>
+          <div class="fields">
+            <div>
+              <div class="row">
+                <label for="k">Palette size</label
+                ><output for="k" id="kValue">8 colors</output>
+              </div>
+              <input
+                class="slider"
+                id="k"
+                type="range"
+                min="2"
+                max="16"
+                value="8"
+              />
+              <div class="limits"><span>2</span><span>16</span></div>
+            </div>
+            <div>
+              <div class="row" id="spaceLabel">Color space</div>
+              <div
+                class="segment"
+                id="spaces"
+                role="group"
+                aria-labelledby="spaceLabel"
+              >
+                <button data-space="lab" aria-pressed="true">CIELAB</button>
+                <button data-space="rgb" aria-pressed="false">RGB</button>
+              </div>
+            </div>
+            <div>
+              <div class="row">
+                <label for="limit">Max iterations</label
+                ><output id="limitValue" for="limit">16</output>
+              </div>
+              <input
+                class="slider"
+                id="limit"
+                type="range"
+                min="1"
+                max="40"
+                value="16"
+              />
+              <div class="limits"><span>1</span><span>40</span></div>
+            </div>
+            <div class="row">
+              <label for="seed">Random seed</label>
+              <div class="seedfield">
+                <input
+                  type="number"
+                  id="seed"
+                  min="0"
+                  max="99999"
+                  step="1"
+                  value="42"
+                />
+                <button
+                  id="shuffle"
+                  class="ghost round"
+                  data-icon="shuffle"
+                  title="Choose a new seed"
+                  aria-label="Choose a new seed"
+                ></button>
+              </div>
+            </div>
+          </div>
+        </section>
+        <section class="panel report">
+          <div class="heading">
+            <i data-icon="chart-no-axes-combined"></i>
+            <h2>Analysis</h2>
+            <div class="spacer"></div>
+            <button
+              id="explain"
+              data-icon="info"
+              class="round ghost"
+              aria-label="About the metrics"
+              title="About the metrics"
+            ></button>
+          </div>
+          <div class="numbers">
+            <div><span>Mean ΔE₇₆</span><strong id="delta">—</strong></div>
+            <div><span>Raw size ratio</span><strong id="ratio">—</strong></div>
+          </div>
+          <div class="chart" id="chart">
+            <div class="row">
+              <span>K-means error</span><span id="passes"></span>
+            </div>
+            <span id="rms"></span>
+            <svg
+              id="curve"
+              viewBox="0 0 300 70"
+              preserveAspectRatio="none"
+              aria-label="Root mean squared distance at the start of each iteration"
+              role="img"
+            ></svg>
+            <div class="row chartmeta">
+              <span id="samples"></span><span id="converged"></span>
+            </div>
+          </div>
+        </section>
+      </aside>
+      <footer>
+        <span><i data-icon="monitor"></i> Images stay on this device</span>
+        <button id="sample" hidden class="small">
+          <i data-icon="picture"></i>Load sample
+        </button>
+        <span class="formats">Drop a JPEG, PNG or WebP anywhere</span>
+      </footer>
+    </main>
+    <dialog id="help">
+      <div class="heading">
+        <h2>Inside Lenshift</h2>
+        <div class="spacer"></div>
+        <button
+          class="round ghost close"
+          aria-label="Close"
+          data-icon="x"
+        ></button>
+      </div>
+      <p>
+        Open a local photo or use the built-in illustration. Move the divider to
+        compare the original with a version made from a limited set of colors.
+        Select any swatch to see where it appears.
+      </p>
+      <h3>How k-means finds colors</h3>
+      <p>
+        A seeded sample of up to 24,576 pixels initializes the palette with
+        k-means++. Each iteration assigns pixels to the nearest center and moves
+        that center to their average. The fit stops at the limit or when every
+        center moves less than 0.01 units. Try another seed to explore a
+        different fit.
+      </p>
+      <p>
+        CIELAB uses a D65 reference white and aims to match how we perceive
+        color differences. RGB works directly on encoded channel values. These
+        are color regions only. Similar colors in separate objects can belong to
+        one group.
+      </p>
+      <h3>Reading the analysis</h3>
+      <p>
+        <b>Mean ΔE₇₆</b> is the average CIELAB distance between each working
+        pixel and its final swatch. Lower values indicate closer colors by this
+        measure.
+      </p>
+      <p>
+        <b>Raw size ratio</b> compares 24-bit RGB with an ideal packed index per
+        pixel plus the palette. Actual PNG download sizes depend on compression.
+      </p>
+      <p>
+        <b>K-means error</b> is the root mean squared distance on the fit sample
+        at the start of each pass. Compare curves within one color space.
+        Rounding and repeated swatches can leave fewer colors than requested.
+      </p>
+      <p>
+        Use still JPEG, PNG or WebP files up to 25 MiB and 56 megapixels.
+        Working images fit within 1,920 px per side and 2 million pixels.
+        Transparency is flattened on white. Exports use this working resolution.
+      </p>
+    </dialog>
+    <dialog id="downloads">
+      <div class="heading">
+        <h2>Export</h2>
+        <div class="spacer"></div>
+        <button
+          class="round ghost close"
+          aria-label="Close"
+          data-icon="x"
+        ></button>
+      </div>
+      <p id="summary"></p>
+      <button class="exportrow" data-type="png">
+        <i data-icon="picture"></i
+        ><span
+          >Quantized image<small
+            >PNG · Full result without overlays</small
+          ></span
+        ><i data-icon="download"></i>
+      </button>
+      <button class="exportrow" data-type="svg">
+        <i data-icon="layout-grid"></i
+        ><span>Color palette<small>SVG · Swatches with HEX values</small></span
+        ><i data-icon="download"></i>
+      </button>
+      <button class="exportrow" data-type="json">
+        <i data-icon="braces"></i
+        ><span
+          >Analysis data<small
+            >JSON · Palette, settings and measurements</small
+          ></span
+        ><i data-icon="download"></i>
+      </button>
+      <button class="exportrow" data-type="css">
+        <i data-icon="code"></i
+        ><span
+          >CSS variables<small>CSS · Ready to use in a stylesheet</small></span
+        ><i data-icon="download"></i>
+      </button>
+    </dialog>
+    <dialog id="copyHelp">
+      <div class="heading">
+        <h2>Copy colors</h2>
+        <div class="spacer"></div>
+        <button
+          class="round ghost close"
+          aria-label="Close"
+          data-icon="x"
+        ></button>
+      </div>
+      <textarea id="codes" aria-label="HEX codes" readonly></textarea>
+    </dialog>
+    <div id="notice" role="status" hidden></div>
+  <div style="text-align:center;padding:24px;font:14px sans-serif"><a href="./" style="color:inherit">← Back to Prism Score</a></div></body>
+</html>

@@ -1,0 +1,12 @@
+{
+  "name": "prism-score",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Turn a picture into a melody. Paint bright strokes over the scene to rewrite the notes, then save your own WAV.",
+  "scripts": {
+    "test": "node --test tests/quantize.test.cjs tests/experiment.test.cjs"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
