@@ -2,7 +2,7 @@
  
 **Play a photograph.** Turn a picture into a melody. Paint bright strokes over the scene to rewrite the notes, then save your own WAV.
 
-[Technical notes](GUIDE.md) · [Release notes](RELEASE.md)
+[Live demo](https://prism-score-rafay.netlify.app/) · [Technical notes](GUIDE.md) · [Release notes](RELEASE.md)
 
 ![Prism Score workspace](preview.webp)
 
